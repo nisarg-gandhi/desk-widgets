@@ -10,6 +10,7 @@ A GNOME Shell extension for GNOME 50.
 | **Calendar** | Weekday, date and month. Optional larger size with a month grid. |
 | **System Stats** | CPU and RAM rings, CPU temperature, disk used. |
 | **Quote / Dev Tip** | One per day from a bundled list. A button flips between the two; click the text to copy it. |
+| **Weather & AQI** | Optional current conditions and model-based US AQI. The medium card adds a five-day forecast, feels-like temperature, humidity and particle concentrations. |
 | **Markets** | Up to four stocks, indices or currency pairs with the day's change. |
 | **Habits** | Any three of your habits with the last seven days. Click today's dot to tick it. |
 | **Quick Notes** | Your pinned note, editable in place. It scrolls with the cursor, and **Open** shows it in the Notes app. |
@@ -18,6 +19,33 @@ A GNOME Shell extension for GNOME 50.
 The cards sit on the desktop itself: below your windows, not in Alt-Tab, and
 they follow the system light or dark style. Drag a card to move it (it snaps
 to a grid). Right-click a card for **Hide** and **Settings**.
+
+## Weather & AQI
+
+Open **Settings → Weather & AQI** and turn on **Show Weather & AQI**.
+The card starts in Ahmedabad, India, in Celsius, at medium size. Enter a
+city name, press Enter and select a match to change location. You can
+switch to Fahrenheit, choose small or medium, and refresh every 15, 30
+(default) or 60 minutes. AQI and the medium card’s forecast can be hidden
+independently. The forecast covers the next five days in the city’s time zone.
+
+**US AQI** is a model estimate using US categories. PM2.5 and PM10 are
+concentrations in µg/m³. **Stale** marks the last successful response for
+that location while reconnecting or after a failed refresh. Weather and
+air quality update independently.
+
+No API key is required. Open-Meteo is the only supported provider. City
+search and fresh readings require internet access. Without a cached response,
+an offline card shows **Unavailable**. Local conditions can differ from the
+model, especially near traffic or other pollution sources.
+
+[Weather](https://open-meteo.com/en/docs) and
+[air quality](https://open-meteo.com/en/docs/air-quality-api) by
+[Open-Meteo](https://open-meteo.com/) under
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+Air quality data from the [Copernicus Atmosphere Monitoring Service](https://atmosphere.copernicus.eu/)
+(CAMS global and CAMS ENSEMBLE). City data from [GeoNames](https://www.geonames.org/)
+via [Open-Meteo Geocoding](https://open-meteo.com/en/docs/geocoding-api).
 
 ## Habit Tracker
 
@@ -89,11 +117,14 @@ Your data files (below) are left in place; delete them by hand if you want.
 |---|---|
 | Habits | `~/.local/share/desk-widgets/habits.json` |
 | Notes | `~/.local/share/desk-widgets/notes/` (one `.md` file per note) |
-| Last market prices | `~/.cache/desk-widgets/` |
+| Last market prices and per-location weather and air quality responses | `~/.cache/desk-widgets/` |
 | Clipboard history | memory only; never written to disk or logs |
 
-- Nothing leaves your machine except the Markets requests: stock symbols go
+- Markets sends stock symbols
   to Yahoo Finance and currency pairs to frankfurter.dev. No account or key.
+- City searches send the submitted name to Open-Meteo. The enabled weather
+  card sends the selected coordinates to Open-Meteo for forecasts and,
+  when AQI is visible, air quality. The selected location is stored in GSettings.
 - Copies that a password manager marks as secret are skipped by the Clipboard card.
 - If `habits.json` is edited by hand into something unreadable, it is copied
   to `habits.json.bak` before the next tick replaces it.
@@ -125,7 +156,7 @@ make shelltest S=layout   # a scripted check in a separate headless GNOME Shell
 make nested               # a visible test shell (needs mutter-dev-bin)
 ```
 
-Scenarios: `layout visible stats habits quotenotes notesapp clipboard markets prefs scale leak faults habitapp look`.
+Scenarios: `layout visible stats habits quotenotes notesapp clipboard markets weather prefs scale leak faults habitapp look`.
 The test shell uses its own settings and data folders, so it cannot touch
 your real session. `lib/selftest.js` drives those scenarios and is not
 copied by `make install`.

@@ -120,3 +120,15 @@
 /* Notes card header: a layer above the note (see lib/widgets/notes.js). */
 .dw-notes-head { padding: 14px 16px 0 16px; height: 24px; }
 .dw-notes-head-space { height: 22px; }
+
+/* Weather */
+.dw-weather .dw-content { padding: 10px 12px; spacing: 5px; }
+.dw-weather-city { font-size: 13px; font-weight: 600; }
+.dw-weather-temp { font-size: 25px; font-weight: 400; }
+.dw-weather-detail { font-size: 11px; }
+.dw-weather-row { spacing: 5px; }
+.dw-weather-air { width: 137px; margin-left: 6px; }
+.dw-weather-compact { margin-top: 4px; }
+.dw-weather-credit { font-size: 10px; }
+.dw-weather-dot { width: 8px; height: 8px; border-radius: 4px; }
+.dw-weather-day { width: 61px; }

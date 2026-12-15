@@ -30,7 +30,12 @@ function anyOverlap(layout, sizes) {
 }
 
 const def = resolveLayout(ALL_SIZES, {}, A);
-eq(def, DEFAULT_CELLS, 'empty saved gives the default layout');
+const {weather, ...original} = DEFAULT_CELLS;
+eq(def, original, 'disabled weather leaves the default layout unchanged');
+eq(resolveLayout({...ALL_SIZES, weather: 'medium'}, def, A), DEFAULT_CELLS, 'weather gets a new cell');
+const saved = {...def, calendar: weather};
+const expanded = resolveLayout({...ALL_SIZES, weather: 'medium'}, saved, A);
+eq(expanded.calendar, weather, 'weather yields to existing saved positions');
 ok(!anyOverlap(def, ALL_SIZES), 'default layout has no overlap');
 eq(resolveLayout(ALL_SIZES, {notes: [5, 4]}, A).notes, [5, 4], 'saved cell is kept');
 
