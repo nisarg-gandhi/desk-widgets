@@ -1,5 +1,8 @@
 import Adw from 'gi://Adw';
 import Gio from 'gi://Gio';
+import GLib from 'gi://GLib';
+import {fetchJson} from './lib/net.js';
+import {validLocation} from './lib/logic/weather.js';
 import Gtk from 'gi://Gtk';
 import {ExtensionPreferences, gettext as _} from 'resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js';
 
@@ -73,6 +76,94 @@ function listGroup(settings, key, {title, description, rowTitle, max = MAX_ROWS}
     return group;
 }
 
+function weatherGroup(settings, window) {
+    const group = new Adw.PreferencesGroup({
+        title: _('Weather &amp; AQI'),
+        description: _('Weather by Open-Meteo. Model-based US AQI and particles by CAMS ENSEMBLE and Open-Meteo. City search uses GeoNames via Open-Meteo.'),
+    });
+    function toggle(key, title) {
+        const row = new Adw.SwitchRow({title});
+        settings.bind('weather-' + key, row, 'active', Gio.SettingsBindFlags.DEFAULT);
+        group.add(row);
+    }
+    toggle('enabled', _('Show Weather &amp; AQI'));
+    const city = new Adw.ActionRow({title: _('Location'), use_markup: false});
+    const sync = () => {
+        const [name, region] = settings.get_value('weather-location').deepUnpack();
+        city.subtitle = [name, region].filter(Boolean).join(', ');
+    };
+    sync();
+    settings.connect('changed::weather-location', sync);
+    group.add(city);
+
+    group.add(choiceRow(settings, 'weather-unit', _('Temperature'),
+        [['celsius', _('Celsius')], ['fahrenheit', _('Fahrenheit')]]));
+    group.add(choiceRow(settings, 'weather-interval', _('Refresh every'),
+        [['15', _('15 minutes')], ['30', _('30 minutes')], ['60', _('60 minutes')]]));
+    group.add(choiceRow(settings, 'weather-size', _('Widget size'),
+        [['small', _('Small')], ['medium', _('Medium')]]));
+    toggle('aqi', _('Show US AQI'));
+    toggle('forecast', _('Show five-day forecast on medium cards'));
+
+    const entry = new Adw.EntryRow({title: _('Search city and press Enter')});
+    group.add(entry);
+    // Keep matches immediately below the search field.
+    const matches = [];
+    let request;
+    function clear() {
+        request?.cancel();
+        request = null;
+        for (const row of matches)
+            group.remove(row);
+        matches.length = 0;
+        entry.title = _('Search city and press Enter');
+    }
+    window.connect('close-request', () => {
+        request?.cancel();
+        return false;
+    });
+    entry.connect('changed', clear);
+    entry.connect('entry-activated', () => search().catch(e => console.error(e)));
+    async function search() {
+        clear();
+        const query = entry.text.trim();
+        if (query.length < 2) {
+            entry.title = _('Enter at least two characters');
+            return;
+        }
+        entry.title = _('Searching…');
+        const pending = new Gio.Cancellable();
+        request = pending;
+        try {
+            const data = await fetchJson('https://geocoding-api.open-meteo.com/v1/search?count=5&name=' +
+                encodeURIComponent(query), pending);
+            if (pending.is_cancelled())
+                return;
+            for (const place of data.results ?? []) {
+                const region = [place?.admin1, place?.country].filter(Boolean).join(', ');
+                const location = [place?.name, region, place?.latitude, place?.longitude];
+                if (!validLocation(location))
+                    continue;
+                const row = new Adw.ActionRow({
+                    title: place.name, subtitle: region, use_markup: false, activatable: true,
+                });
+                row.connect('activated', () => {
+                    settings.set_value('weather-location', new GLib.Variant('(ssdd)', location));
+                    entry.text = '';
+                });
+                matches.push(row);
+                group.add(row);
+            }
+            entry.title = matches.length ? _('Choose a result below') : _('No cities found');
+        } catch {
+            if (!pending.is_cancelled())
+                entry.title = _('Search failed — press Enter to retry');
+        }
+    }
+
+    return group;
+}
+
 export default class DeskWidgetsPrefs extends ExtensionPreferences {
     fillPreferencesWindow(window) {
         const settings = this.getSettings();
@@ -121,6 +212,7 @@ export default class DeskWidgetsPrefs extends ExtensionPreferences {
         display.add(choiceRow(settings, 'quote-mode', _('Daily card shows'),
             [['quotes', _('Quotes')], ['tips', _('Dev tips')], ['alternate', _('Alternate days')]]));
         page.add(display);
+        page.add(weatherGroup(settings, window));
 
         // Markets
         page.add(listGroup(settings, 'market-symbols', {

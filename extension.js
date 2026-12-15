@@ -9,10 +9,12 @@ import {MarketsWidget} from './lib/widgets/markets.js';
 import {NotesWidget} from './lib/widgets/notes.js';
 import {QuoteWidget} from './lib/widgets/quote.js';
 import {StatsWidget} from './lib/widgets/stats.js';
+import {WeatherWidget} from './lib/widgets/weather.js';
 
 const WIDGETS = {
     calendar: CalendarWidget, stats: StatsWidget, quote: QuoteWidget,
     markets: MarketsWidget, habits: HabitsWidget, notes: NotesWidget, clipboard: ClipboardWidget,
+    weather: WeatherWidget,
 };
 
 export default class DeskWidgets extends Extension {
